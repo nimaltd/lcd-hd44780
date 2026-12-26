@@ -1,0 +1,56 @@
+# Read by libNIMA. See https://github.com/nimaltd/libNIMA
+#
+# The version is written here only. libNIMA makes src/clcd_version.h from it on
+# every install. The copy in the repository is for those who use the code without
+# libNIMA, and --lint says when the two differ.
+
+name: clcd
+version: 2.0.0
+version_header: src/clcd_version.h
+description: HD44780 character LCDs, 16x2, 20x4 and others, on six GPIO pins, on the STM32 HAL
+repository: https://github.com/nimaltd/lcd-hd44780
+license: Apache-2.0
+
+# The projects it is installed into: STM32, made by CubeMX.
+platform: stm32
+
+# What this library is.
+# kind:     driver, middleware, rtos, protocol, filesystem, utility, bsp
+# category: sensor, storage, display, communication, wireless, rtos, timing,
+#           power, input, math, system
+kind: driver
+category: display
+
+# Capabilities this library gives other libraries. An RTOS would say [rtos].
+provides: []
+
+# What the project has to offer before this library works.
+requires:
+  libnima: 1.5.0       # the oldest libNIMA that reads this file
+  libraries:
+    - nimaltd/osal >= 1.1.0   # the mutex, osal_pause() and osal_yield(), bare metal or RTOS
+  peripherals: []             # six GPIO pins, and no timer or other peripheral
+
+stm32:
+  requires:
+    hal: true           # the GPIO functions and HAL_GetTick
+    cmsis: true         # SysTick, which is only read
+    rtos: optional      # none, or FreeRTOS or ThreadX, set in osal_config.h
+    hal_modules: []     # none of its own
+    c_standard: c11
+
+# Every file keeps the path it has here, so src/ lands in the user's project
+# just as it sits.
+
+# There is no configuration file: clcd has no settings.
+headers:
+  - src/clcd.h
+sources:
+  - src/clcd.c
+
+# Copied as they are, alongside the code.
+extras:
+  - LICENSE.md
+  - NOTICE
+  - README.md
+  - CHANGELOG.md
