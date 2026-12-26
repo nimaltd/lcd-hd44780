@@ -405,14 +405,14 @@ void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint16_t pin, GPIO_PinState state)
 
 osal_err_t osal_mutex_create(osal_mutex_t *mutex)
 {
-    TEST_ASSERT_EQUAL_PTR(&lcd.mutex, mutex);
+    TEST_ASSERT_EQUAL_PTR(&lcd.priv.mutex, mutex);
 
     return create_answer;
 }
 
 osal_err_t osal_mutex_lock(osal_mutex_t *mutex, uint32_t timeout_ms)
 {
-    TEST_ASSERT_EQUAL_PTR(&lcd.mutex, mutex);
+    TEST_ASSERT_EQUAL_PTR(&lcd.priv.mutex, mutex);
     lock_timeout = timeout_ms;
 
     if (lock_answer == OSAL_ERR_NONE)
@@ -427,7 +427,7 @@ osal_err_t osal_mutex_lock(osal_mutex_t *mutex, uint32_t timeout_ms)
 
 void osal_mutex_unlock(osal_mutex_t *mutex)
 {
-    TEST_ASSERT_EQUAL_PTR(&lcd.mutex, mutex);
+    TEST_ASSERT_EQUAL_PTR(&lcd.priv.mutex, mutex);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(1U, locked, "unlocked with no lock");
     locked--;
 }
@@ -497,10 +497,10 @@ static const char* shown(uint8_t row)
     static char          text[41];
     static const uint8_t rows_16[4] = { 0x00U, 0x40U, 0x10U, 0x50U };
     static const uint8_t rows_20[4] = { 0x00U, 0x40U, 0x14U, 0x54U };
-    uint8_t              at = (lcd.cols == 20U) ? rows_20[row] : rows_16[row];
+    uint8_t              at = (lcd.priv.cols == 20U) ? rows_20[row] : rows_16[row];
 
-    memcpy(text, &chip.text[at], lcd.cols);
-    text[lcd.cols] = '\0';
+    memcpy(text, &chip.text[at], lcd.priv.cols);
+    text[lcd.priv.cols] = '\0';
 
     return text;
 }

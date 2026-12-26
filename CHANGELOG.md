@@ -19,6 +19,7 @@ call with its new one, under "Coming from version 1".
 - The waits of a millisecond and more go through
   [osal](https://github.com/nimaltd/osal), so other threads run meanwhile, and a
   mutex lets several threads use one display.
+- Everything in a `clcd_t` is the library's own, and is in its member `priv` now.
 - The licence is Apache 2.0.
 
 ### Added

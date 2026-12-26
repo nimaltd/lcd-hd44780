@@ -107,11 +107,11 @@ clcd_err_t clcd_init(clcd_t *handle, const clcd_pins_t *pins, uint8_t cols, uint
     assert_param(pins != NULL);
 
     /* No columns marks the handle as not set up, and every call refuses it. */
-    handle->pins    = pins;
-    handle->cols    = 0U;
-    handle->rows    = rows;
-    handle->control = CLCD_CONTROL | CLCD_CONTROL_ON;
-    handle->cursor  = 0U;
+    handle->priv.pins    = pins;
+    handle->priv.cols    = 0U;
+    handle->priv.rows    = rows;
+    handle->priv.control = CLCD_CONTROL | CLCD_CONTROL_ON;
+    handle->priv.cursor  = 0U;
 
     /* Runs once. A check that fails breaks out to the one return at the end. */
     do
@@ -127,15 +127,15 @@ clcd_err_t clcd_init(clcd_t *handle, const clcd_pins_t *pins, uint8_t cols, uint
             break;
         }
 
-        if (osal_mutex_create(&handle->mutex) != OSAL_ERR_NONE)
+        if (osal_mutex_create(&handle->priv.mutex) != OSAL_ERR_NONE)
         {
             err = CLCD_ERR_MUTEX;
             break;
         }
 
         clcd_reset(handle);
-        handle->cols = cols;
-        err          = CLCD_ERR_NONE;
+        handle->priv.cols = cols;
+        err               = CLCD_ERR_NONE;
     }
     while (false);
 
@@ -161,12 +161,12 @@ clcd_err_t clcd_restart(clcd_t *handle)
     /* Runs once. A check that fails breaks out to the one return at the end. */
     do
     {
-        if (handle->cols == 0U)
+        if (handle->priv.cols == 0U)
         {
             break;
         }
 
-        if (osal_mutex_lock(&handle->mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
+        if (osal_mutex_lock(&handle->priv.mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
         {
             err = CLCD_ERR_MUTEX;
             break;
@@ -174,7 +174,7 @@ clcd_err_t clcd_restart(clcd_t *handle)
 
         /* No break from here on: the mutex is held, and is given back below. */
         clcd_reset(handle);
-        osal_mutex_unlock(&handle->mutex);
+        osal_mutex_unlock(&handle->priv.mutex);
         err = CLCD_ERR_NONE;
     }
     while (false);
@@ -207,12 +207,12 @@ clcd_err_t clcd_print(clcd_t *handle, uint8_t col, uint8_t row, const char *text
     do
     {
         /* A handle with no init has no columns, so it ends here too. */
-        if ((col >= handle->cols) || (row >= handle->rows))
+        if ((col >= handle->priv.cols) || (row >= handle->priv.rows))
         {
             break;
         }
 
-        if (osal_mutex_lock(&handle->mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
+        if (osal_mutex_lock(&handle->priv.mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
         {
             err = CLCD_ERR_MUTEX;
             break;
@@ -221,18 +221,18 @@ clcd_err_t clcd_print(clcd_t *handle, uint8_t col, uint8_t row, const char *text
         /* No break from here on: the mutex is held, and is given back below. */
         clcd_command(handle, CLCD_TEXT_AT | clcd_address(handle, col, row));
 
-        for (i = 0U; ((col + i) < handle->cols) && (text[i] != '\0'); i++)
+        for (i = 0U; ((col + i) < handle->priv.cols) && (text[i] != '\0'); i++)
         {
             clcd_send(handle, true, (uint8_t)text[i]);
         }
 
         /* The cursor went along with the text. */
-        if ((handle->control & CLCD_CONTROL_CURSOR) != 0U)
+        if ((handle->priv.control & CLCD_CONTROL_CURSOR) != 0U)
         {
-            clcd_command(handle, CLCD_TEXT_AT | handle->cursor);
+            clcd_command(handle, CLCD_TEXT_AT | handle->priv.cursor);
         }
 
-        osal_mutex_unlock(&handle->mutex);
+        osal_mutex_unlock(&handle->priv.mutex);
         err = CLCD_ERR_NONE;
     }
     while (false);
@@ -288,12 +288,12 @@ clcd_err_t clcd_clear(clcd_t *handle)
     /* Runs once. A check that fails breaks out to the one return at the end. */
     do
     {
-        if (handle->cols == 0U)
+        if (handle->priv.cols == 0U)
         {
             break;
         }
 
-        if (osal_mutex_lock(&handle->mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
+        if (osal_mutex_lock(&handle->priv.mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
         {
             err = CLCD_ERR_MUTEX;
             break;
@@ -301,7 +301,7 @@ clcd_err_t clcd_clear(clcd_t *handle)
 
         /* No break from here on: the mutex is held, and is given back below. */
         clcd_wipe(handle);
-        osal_mutex_unlock(&handle->mutex);
+        osal_mutex_unlock(&handle->priv.mutex);
         err = CLCD_ERR_NONE;
     }
     while (false);
@@ -331,12 +331,12 @@ clcd_err_t clcd_glyph(clcd_t *handle, uint8_t index, const uint8_t lines[8])
     /* Runs once. A check that fails breaks out to the one return at the end. */
     do
     {
-        if ((handle->cols == 0U) || (index > 7U))
+        if ((handle->priv.cols == 0U) || (index > 7U))
         {
             break;
         }
 
-        if (osal_mutex_lock(&handle->mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
+        if (osal_mutex_lock(&handle->priv.mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
         {
             err = CLCD_ERR_MUTEX;
             break;
@@ -351,8 +351,8 @@ clcd_err_t clcd_glyph(clcd_t *handle, uint8_t index, const uint8_t lines[8])
         }
 
         /* The place the chip writes to was in the drawings, and the cursor with it. */
-        clcd_command(handle, CLCD_TEXT_AT | handle->cursor);
-        osal_mutex_unlock(&handle->mutex);
+        clcd_command(handle, CLCD_TEXT_AT | handle->priv.cursor);
+        osal_mutex_unlock(&handle->priv.mutex);
         err = CLCD_ERR_NONE;
     }
     while (false);
@@ -381,24 +381,26 @@ clcd_err_t clcd_cursor(clcd_t *handle, uint8_t col, uint8_t row, clcd_cursor_t c
     /* Runs once. A check that fails breaks out to the one return at the end. */
     do
     {
-        if ((col >= handle->cols) || (row >= handle->rows) || ((uint32_t)cursor > CLCD_CONTROL_CURSOR))
+        if ((col >= handle->priv.cols) || (row >= handle->priv.rows) ||
+            ((uint32_t)cursor > CLCD_CONTROL_CURSOR))
         {
             break;
         }
 
-        if (osal_mutex_lock(&handle->mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
+        if (osal_mutex_lock(&handle->priv.mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
         {
             err = CLCD_ERR_MUTEX;
             break;
         }
 
         /* No break from here on: the mutex is held, and is given back below. */
-        handle->cursor  = clcd_address(handle, col, row);
-        handle->control = (uint8_t)((handle->control & ~CLCD_CONTROL_CURSOR) | (uint32_t)cursor);
+        handle->priv.cursor  = clcd_address(handle, col, row);
+        handle->priv.control = (uint8_t)((handle->priv.control & ~CLCD_CONTROL_CURSOR) |
+                                         (uint32_t)cursor);
 
-        clcd_command(handle, CLCD_TEXT_AT | handle->cursor);
-        clcd_command(handle, handle->control);
-        osal_mutex_unlock(&handle->mutex);
+        clcd_command(handle, CLCD_TEXT_AT | handle->priv.cursor);
+        clcd_command(handle, handle->priv.control);
+        osal_mutex_unlock(&handle->priv.mutex);
         err = CLCD_ERR_NONE;
     }
     while (false);
@@ -423,12 +425,12 @@ clcd_err_t clcd_display(clcd_t *handle, bool on)
     /* Runs once. A check that fails breaks out to the one return at the end. */
     do
     {
-        if (handle->cols == 0U)
+        if (handle->priv.cols == 0U)
         {
             break;
         }
 
-        if (osal_mutex_lock(&handle->mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
+        if (osal_mutex_lock(&handle->priv.mutex, HAL_MAX_DELAY) != OSAL_ERR_NONE)
         {
             err = CLCD_ERR_MUTEX;
             break;
@@ -437,15 +439,15 @@ clcd_err_t clcd_display(clcd_t *handle, bool on)
         /* No break from here on: the mutex is held, and is given back below. */
         if (on)
         {
-            handle->control |= CLCD_CONTROL_ON;
+            handle->priv.control |= CLCD_CONTROL_ON;
         }
         else
         {
-            handle->control &= (uint8_t)~CLCD_CONTROL_ON;
+            handle->priv.control &= (uint8_t)~CLCD_CONTROL_ON;
         }
 
-        clcd_command(handle, handle->control);
-        osal_mutex_unlock(&handle->mutex);
+        clcd_command(handle, handle->priv.control);
+        osal_mutex_unlock(&handle->priv.mutex);
         err = CLCD_ERR_NONE;
     }
     while (false);
@@ -469,8 +471,8 @@ static void clcd_reset(const clcd_t *handle)
 {
     uint8_t time;
 
-    clcd_write_pin(&handle->pins->e, false);
-    clcd_write_pin(&handle->pins->rs, false);
+    clcd_write_pin(&handle->priv.pins->e, false);
+    clcd_write_pin(&handle->priv.pins->rs, false);
     clcd_wait_ms(CLCD_POWER_UP_MS);
 
     /* The chip may listen to 8 wires, to 4, or be halfway through a byte after a
@@ -478,19 +480,19 @@ static void clcd_reset(const clcd_t *handle)
        of the three it takes for its first is not known, so each gets the long wait. */
     for (time = 0U; time < 3U; time++)
     {
-        clcd_half(handle->pins, CLCD_8_WIRES);
+        clcd_half(handle->priv.pins, CLCD_8_WIRES);
         clcd_wait_ms(CLCD_FIRST_MS);
     }
 
-    clcd_half(handle->pins, CLCD_4_WIRES);
+    clcd_half(handle->priv.pins, CLCD_4_WIRES);
     clcd_wait_us(CLCD_BYTE_US);
 
-    clcd_command(handle, CLCD_FUNCTION | ((handle->rows > 1U) ? CLCD_FUNCTION_2_ROWS : 0U));
+    clcd_command(handle, CLCD_FUNCTION | ((handle->priv.rows > 1U) ? CLCD_FUNCTION_2_ROWS : 0U));
     clcd_command(handle, CLCD_ENTRY);
 
     /* Blank before it is on, so the characters of before are not seen again. */
     clcd_wipe(handle);
-    clcd_command(handle, handle->control);
+    clcd_command(handle, handle->priv.control);
 }
 
 /*****************************************************************************************************/
@@ -503,7 +505,7 @@ static void clcd_wipe(const clcd_t *handle)
 {
     clcd_command(handle, CLCD_CLEAR);
     clcd_wait_ms(CLCD_CLEAR_MS);
-    clcd_command(handle, CLCD_TEXT_AT | handle->cursor);
+    clcd_command(handle, CLCD_TEXT_AT | handle->priv.cursor);
 }
 
 /*****************************************************************************************************/
@@ -528,7 +530,7 @@ static uint8_t clcd_address(const clcd_t *handle, uint8_t col, uint8_t row)
        characters as a row has: at 16 on a 16x4, and at 20 on a 20x4. */
     if (row >= 2U)
     {
-        address += handle->cols;
+        address += handle->priv.cols;
     }
 
     return address;
@@ -556,9 +558,9 @@ static void clcd_command(const clcd_t *handle, uint8_t command)
  */
 static void clcd_send(const clcd_t *handle, bool rs, uint8_t byte)
 {
-    clcd_write_pin(&handle->pins->rs, rs);
-    clcd_half(handle->pins, byte >> 4);
-    clcd_half(handle->pins, byte & 0x0FU);
+    clcd_write_pin(&handle->priv.pins->rs, rs);
+    clcd_half(handle->priv.pins, byte >> 4);
+    clcd_half(handle->priv.pins, byte & 0x0FU);
     clcd_wait_us(CLCD_BYTE_US);
 
     /* The CPU was busy all along, so the threads of the same priority get a turn. */

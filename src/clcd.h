@@ -107,16 +107,26 @@ typedef struct
 
 /*****************************************************************************************************/
 /**
+ * @brief What the library keeps for itself. Not yours to read or to change.
+ */
+typedef struct
+{
+    const clcd_pins_t *pins;   /**< Its pins.                                            */
+    uint8_t           cols;    /**< Characters in a row. 0 until clcd_init() has worked. */
+    uint8_t           rows;    /**< Rows.                                                */
+    uint8_t           control; /**< The display control command: on or off, and cursor.  */
+    uint8_t           cursor;  /**< The address the cursor is at.                        */
+    osal_mutex_t      mutex;   /**< Lets one thread use the display at a time.           */
+
+} clcd_priv_t;
+
+/*****************************************************************************************************/
+/**
  * @brief One display. Declare one for each and hand it to clcd_init().
  */
 typedef struct
 {
-    const clcd_pins_t *pins;   /**< Its pins.                                             */
-    uint8_t           cols;    /**< Characters in a row. 0 until clcd_init() has worked.  */
-    uint8_t           rows;    /**< Rows.                                                 */
-    uint8_t           control; /**< The display control command: on or off, and cursor.   */
-    uint8_t           cursor;  /**< The address the cursor is at.                         */
-    osal_mutex_t      mutex;   /**< Lets one thread use the display at a time.            */
+    clcd_priv_t priv; /**< The library's own. */
 
 } clcd_t;
 
