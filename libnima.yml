@@ -8,7 +8,7 @@ name: clcd
 version: 2.0.0
 version_header: src/clcd_version.h
 description: HD44780 character LCDs, 16x2, 20x4 and others, on six GPIO pins, on the STM32 HAL
-repository: https://github.com/nimaltd/lcd-hd44780
+repository: https://github.com/nimaltd/clcd
 license: Apache-2.0
 
 # The projects it is installed into: STM32, made by CubeMX.
